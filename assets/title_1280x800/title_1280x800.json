@@ -1,0 +1,255 @@
+{
+  "frames": {
+    "author": {
+      "frame": {
+        "x": 8,
+        "y": 8,
+        "w": 488,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 488,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 488,
+        "h": 120
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "copyright": {
+      "frame": {
+        "x": 1024,
+        "y": 8,
+        "w": 896,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 896,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 896,
+        "h": 44
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "credits": {
+      "frame": {
+        "x": 1296,
+        "y": 1084,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "game_name": {
+      "frame": {
+        "x": 1928,
+        "y": 8,
+        "w": 1088,
+        "h": 260
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1088,
+        "h": 260
+      },
+      "sourceSize": {
+        "w": 1088,
+        "h": 260
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "in_the_absence": {
+      "frame": {
+        "x": 8,
+        "y": 1084,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "main_background": {
+      "frame": {
+        "x": 2584,
+        "y": 276,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "marry_jaffar": {
+      "frame": {
+        "x": 1296,
+        "y": 276,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "presents": {
+      "frame": {
+        "x": 504,
+        "y": 8,
+        "w": 512,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 512,
+        "h": 188
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "prince": {
+      "frame": {
+        "x": 8,
+        "y": 276,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "the_tyrant": {
+      "frame": {
+        "x": 2584,
+        "y": 1084,
+        "w": 1280,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 1280,
+        "h": 800
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    }
+  },
+  "meta": {
+    "app": "http://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "title_1280x800.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3872,
+      "h": 1892
+    },
+    "scale": "4"
+  }
+}

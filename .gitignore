@@ -1,0 +1,9 @@
+# Python virtual environment -- machine specific, recreated from requirements.txt
+.venv/
+
+__pycache__/
+*.py[cod]
+
+# IDE / tooling state
+.idea/
+.mimocode/
