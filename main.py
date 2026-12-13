@@ -6,8 +6,8 @@ at this file), or run it from the terminal:
 
     python main.py
 
-Right now this plays the opening title animation. As the rest of the game is
-built it will be wired in here (title -> prologue cutscene -> level 1).
+Right now this plays the whole opening and then level 1 (title -> prologue
+cutscene -> credits -> level 1); ``--phase`` picks a single screen.
 
 Extra options can be passed through PyCharm's *Run/Debug Configurations ->
 Parameters* field, e.g. ``--speed 4`` or ``--phase title``. See ``intro.py``.
