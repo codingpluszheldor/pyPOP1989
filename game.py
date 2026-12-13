@@ -1,9 +1,13 @@
-"""Prince of Persia (1989) -- level 1 gameplay scene.
+"""Prince of Persia (1989) -- the level gameplay scene.
 
-Renders a level from ``assets/maps/levelN.json`` with the dungeon atlas, runs
-the prince (``kid.py``) and the level mechanics (``level.py``), follows him with
-a per-room camera and draws the HUD and plays the level's sound cues
-(``sound.py``).
+Renders a level from ``assets/maps/levelN.json`` with the atlas its ``type``
+selects, runs the prince (``kid.py``) and the level mechanics (``level.py``),
+follows him with a per-room camera and draws the HUD and plays the level's
+sound cues (``sound.py``).
+
+One level per ``GameScene``: the state that outlives a level lives in
+``GameState``, and ``nextLevel()`` advances its number so the caller can chain
+level after level.
 
 The simulation steps at the original 15 Hz; rendering is decoupled so the
 window stays smooth.
@@ -29,33 +33,48 @@ BLACK = (0, 0, 0)
 RED_FLASH = (255, 85, 85)
 WHITE = (255, 255, 255)
 
+PRINCE_HEALTH = 3                # the prince's starting hit points
+
+
+class GameState:
+    """GameState (PrinceJS): the little bit of state that outlives a level.
+
+    ``GameScene.nextLevel()`` raises the level number and reloads the map, and
+    the prince carries his sword, his health and the extra lives he has drunk
+    into the new level. Level 1 is the only level with a sword tile, so there is
+    no unarmed route to level 2 and beyond -- hence ``number > 1`` implies the
+    sword.
+    """
+
+    def __init__(self, number: int = 1, has_sword: bool | None = None,
+                 health: int | None = None, max_health: int = PRINCE_HEALTH) -> None:
+        self.number = number
+        self.has_sword = number > 1 if has_sword is None else has_sword
+        self.max_health = max_health
+        self.health = max_health if health is None else health
+
 
 class GameScene:
-    def __init__(self, number: int = 1, audio: bool = True) -> None:
-        self.number = number
+    def __init__(self, state: GameState, audio: bool = True) -> None:
+        self.state = state
+        self.number = state.number
         self.audio = sound.LevelAudio() if audio else None
         sound.attach(self.audio)
         self.general = Atlas("general")
-        self.atlas = Atlas("dungeon")
         self.prince_atlas = Atlas("kid")
         self.guard_atlases: dict[str, Atlas] = {}
         self.font = bmfont.get()
 
-        data = load_json(os.path.join(MAPS_DIR, f"level{number}.json"))
+        data = load_json(os.path.join(MAPS_DIR, f"level{self.number}.json"))
+        # the map's own `type` selects the tile art (LevelManager.create)
+        self.atlas = Atlas("palace" if data["type"] else "dungeon")
         self.level = lvl.build_level(data, self.atlas, self.general)
         self.missing_frames = self.level.validate_frames()
 
         self.guards = self._build_guards(data)
 
         self.keys = Input()
-        self.prince = Prince(self.level, self.prince_atlas, self.general,
-                             data["prince"]["location"], data["prince"]["direction"],
-                             data["prince"]["room"], self.keys)
-        self.prince.on("changeroom", self._on_change_room)
-        self.prince.on("changeroom", self._check_for_opponent)
-        self.prince.on("dead", self._on_dead)
-        self.prince.on("nextlevel", self._on_next_level)
-        self.prince.on("flash", self._on_flash)
+        self.prince = self._build_prince(data)
 
         self.current_room = data["prince"]["room"]
         self.cam_x = 0
@@ -83,6 +102,18 @@ class GameScene:
                                 entry.get("skill", 0), key))
         return guards
 
+    def _build_prince(self, data: dict) -> Prince:
+        prince = Prince(self.level, self.prince_atlas, self.general,
+                        data["prince"]["location"], data["prince"]["direction"],
+                        data["prince"]["room"], self.keys, self.state.has_sword,
+                        self.state.health, self.state.max_health)
+        prince.on("changeroom", self._on_change_room)
+        prince.on("changeroom", self._check_for_opponent)
+        prince.on("dead", self._on_dead)
+        prince.on("nextlevel", self._on_next_level)
+        prince.on("flash", self._on_flash)
+        return prince
+
     def _check_for_opponent(self, room: int) -> None:
         """GameScene.checkForOpponent(): link the prince to the guard in this room."""
         for guard in self.guards:
@@ -107,7 +138,14 @@ class GameScene:
 
     def _on_next_level(self) -> None:
         self.finished = True
+        self._save_state()
         self.show_message("LEVEL COMPLETE")
+
+    def _save_state(self) -> None:
+        """Carry the prince's health, lives and sword over to the next level."""
+        self.state.health = self.prince.health
+        self.state.max_health = self.prince.max_health
+        self.state.has_sword = self.prince.has_sword
 
     def _on_flash(self, kind: str) -> None:
         self.flash_colour = WHITE if kind == "sword" else RED_FLASH
@@ -137,14 +175,7 @@ class GameScene:
         data = load_json(os.path.join(MAPS_DIR, f"level{self.number}.json"))
         self.level = lvl.build_level(data, self.atlas, self.general)
         self.guards = self._build_guards(data)
-        self.prince = Prince(self.level, self.prince_atlas, self.general,
-                             data["prince"]["location"], data["prince"]["direction"],
-                             data["prince"]["room"], self.keys)
-        self.prince.on("changeroom", self._on_change_room)
-        self.prince.on("changeroom", self._check_for_opponent)
-        self.prince.on("dead", self._on_dead)
-        self.prince.on("nextlevel", self._on_next_level)
-        self.prince.on("flash", self._on_flash)
+        self.prince = self._build_prince(data)
         self.current_room = data["prince"]["room"]
         self._snap_camera(self.current_room)
         self.dead = False
@@ -245,9 +276,15 @@ class GameScene:
 
 
 def play(screen: pygame.Surface, canvas: pygame.Surface, speed: float = 1.0,
-         number: int = 1, audio: bool = True) -> bool:
-    """Run level ``number`` until the player quits. Returns False if they quit."""
-    scene = GameScene(number, audio=audio and speed == 1.0)
+         audio: bool = True, state: GameState | None = None) -> tuple[bool, GameState]:
+    """Run one level. Returns ``(keep playing, the updated state)``.
+
+    ENTER on the "LEVEL COMPLETE" message is ``GameScene.nextLevel()``: the
+    state's level number advances by one, and the caller reloads the next map.
+    A fresh state starts at level 1.
+    """
+    state = GameState() if state is None else state
+    scene = GameScene(state, audio=audio and speed == 1.0)
     clock = pygame.time.Clock()
     accumulator = 0.0
     step = (1.0 / SIM_HZ) * speed
@@ -260,13 +297,14 @@ def play(screen: pygame.Surface, canvas: pygame.Surface, speed: float = 1.0,
                 scene.look(step)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    return False
+                    return False, state
                 if event.type == pygame.KEYDOWN:
                     if event.key in (pygame.K_ESCAPE, pygame.K_q):
-                        return False
+                        return False, state
                     if event.key == pygame.K_RETURN:
                         if scene.finished:
-                            return True
+                            state.number += 1
+                            return True, state
                         if scene.dead:
                             scene.restart()
             scene.keys.read(pygame.key.get_pressed())

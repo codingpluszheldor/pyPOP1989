@@ -334,6 +334,16 @@ class Spikes(Tile):
         self.back[1][0] = f"{self.key}_{SPIKES}_{step}"
         self.front[1][0] = f"{self.key}_{SPIKES}_{step}_fg"
 
+    @property
+    def harmful(self) -> int:
+        """is_spike_harmful() (SDLPoP seg007.c): 2 while the spikes rise, 1 when
+        they are fully out, 0 when they are down or retracting."""
+        if self.state == self.RAISING:
+            return 2
+        if self.state == self.FULL_OUT:
+            return 1
+        return 0
+
     def update(self) -> None:
         if self.state == self.RAISING:
             self.step += 1

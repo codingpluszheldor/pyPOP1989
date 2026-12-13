@@ -82,13 +82,22 @@ class Input:
 
 class Prince:
     def __init__(self, level: Level, atlas: Atlas, general: Atlas, location: int,
-                 direction: int, room: int, keys: Input, has_sword: bool = False) -> None:
+                 direction: int, room: int, keys: Input, has_sword: bool = False,
+                 health: int | None = None, max_health: int = 3) -> None:
         self.level = level
         self.atlas = atlas
         self.general = general
         self.keys = keys
         self.anim = load_json(os.path.join(ANIM_DIR, "kid.json"))
         self.sequence = self.anim["sequence"]
+        # SDLoP's `impale` (seqtbl 51) is a single held pose followed by SEQ_DIE.
+        # kid.json has no such sequence and mentions frame 177 nowhere, so it is
+        # built here; the GOTO holds the pose the way `dropdead` holds its last.
+        self.sequence["impale"] = [
+            {"cmd": CMD_DIE},
+            {"cmd": CMD_FRAME, "p1": 177},
+            {"cmd": CMD_GOTO, "p1": "impale", "p2": 1},
+        ]
         self.framedef = self.anim["framedef"]
         self.swordtab = load_json(os.path.join(ANIM_DIR, "sword.json"))["swordtab"]
 
@@ -125,8 +134,9 @@ class Prince:
 
         self.has_sword = has_sword
         self.sword_drawn = False
-        self.health = 3
-        self.max_health = 3
+        # carried in from the previous level (GameState); a fresh game is 3/3
+        self.max_health = max_health
+        self.health = max_health if health is None else health
         self.alive = True
 
         # ---- Fighter combat state ----------------------------------------
@@ -332,6 +342,7 @@ class Prince:
         self.update_velocity()
         self.check_fight()
         self.check_spikes()
+        self.check_spiked()
         self.check_barrier()
         self.check_floor()
         self.check_room_change()
@@ -1008,6 +1019,30 @@ class Prince:
             self.try_spikes(self.char_block_x + self.char_face, self.char_block_y)
         self.try_spikes(self.char_block_x, self.char_block_y)
 
+    def check_spiked(self) -> None:
+        """check_spiked() (SDLPoP seg006.c): the spikes kill, but only on the
+        frames the original allows -- 7..14 (running) and 34..39 (the start of a
+        run jump) while they are rising, and the two landing frames 26 and 43
+        whenever they are up."""
+        if not self.alive:
+            return
+        tile = self.level.get_tile_at(self.char_block_x, self.char_block_y, self.room)
+        if tile.tile_type != SPIKES:
+            return
+        harmful = tile.harmful
+        if harmful >= 2 and (self.frame_id(7, 14) or self.frame_id(34, 39)):
+            self.spiked()
+        elif harmful != 0 and (self.frame_id(26) or self.frame_id(43)):
+            self.spiked()
+
+    def spiked(self) -> None:
+        """spiked() (SDLPoP seg005.c): the spikes impale the prince -- an instant
+        death (take_hp(100)) held on the impale pose."""
+        sound.request(sound.SPIKED)
+        self.set_action("impale")
+        self.hit(self.health)
+        self.process_command()
+
     def try_spikes(self, x: int, y: int) -> None:
         while y < 3:
             tile = self.level.get_tile_at(x, y, self.room)
@@ -1099,6 +1134,10 @@ class Prince:
         self.char_y = convert_block_y_to_y(self.char_block_y)
         self.x_vel = 0
         self.y_vel = 0
+        # SDLoP lands onto spikes through spiked(), not through the normal landing
+        tile = self.level.get_tile_at(self.char_block_x, self.char_block_y, self.room)
+        if tile.tile_type == SPIKES and tile.harmful != 0:
+            return self.spiked()
         if self.falling_blocks < 2:
             if self.special_land:
                 self.set_action("medland")

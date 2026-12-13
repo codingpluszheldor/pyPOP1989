@@ -11,13 +11,15 @@ title     TitleScene:    background -> PRESENTS -> author -> prince -> story tex
                          (music: 01-prologue-a at 800 ms, 02-prologue-b at 26 s)
 cutscene  CutScene:      the prologue -- the Vizier visits the Princess (scene1)
 credits   CreditsScene:  "must marry Jaffar" card -> prince -> credits card
-level1    GameScene:     level 1 ("Cell") with the prince under player control
+levels    GameScene:     the levels in order (1 "Cell", 2 "Guards"), with the
+                         reference's inter-level cutscenes; ESC/Q quits
 
 Usage
 -----
-    python main.py                   play the whole opening, then level 1
+    python main.py                   play the whole opening, then the levels
     python main.py --speed 4         four times faster (handy while testing)
-    python main.py --phase level1    jump straight into the level
+    python main.py --phase level2    jump straight into a level (level1, level2)
+    python main.py --phase levels    skip the opening, play the levels only
     python main.py --no-audio        mute music and sound effects
     python main.py --loop            repeat forever
     python main.py --fullscreen      fullscreen, aspect preserved
@@ -38,7 +40,7 @@ import pygame
 
 import cutscene
 import game
-from graphics import AUDIO_DIR
+from graphics import AUDIO_DIR, MAPS_DIR
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRAMES_DIR = os.path.join(BASE_DIR, "assets", "title_1280x800", "frames")
@@ -76,7 +78,14 @@ C_PRINCE_GONE = C_CREDITS_REVEAL_START + REVEAL_MS + 7000          # 29900
 C_CREDITS_FADE_OUT = 2000
 CREDITS_DURATION = C_PRINCE_GONE + C_CREDITS_FADE_OUT              # 31900
 
-PHASES = ("title", "cutscene", "credits", "level1")
+# ---- the level chain (GameScene.nextLevel) ----
+# Entering one of these levels plays a cutscene first (GameScene.reset());
+# `LAST_LEVEL` is the last level whose map and assets are in this repo. Raising
+# it (and copying `maps/level<N>.json`) is all a new level needs.
+CUTSCENE_LEVELS = (2, 4, 6, 8, 9, 12, 15)
+LAST_LEVEL = 2
+
+PHASES = ("title", "cutscene", "credits", "levels")
 FRAME_NAMES = (
     "main_background", "prince", "in_the_absence", "marry_jaffar", "credits",
     "the_tyrant", "game_name", "presents", "author", "copyright",
@@ -197,6 +206,29 @@ class TitleAudio:
             pygame.mixer.music.stop()
 
 
+def play_levels(screen: pygame.Surface, canvas: pygame.Surface, args: argparse.Namespace,
+                audio: bool,
+                state: game.GameState | None = None) -> tuple[bool, game.GameState | None]:
+    """Play levels 1..LAST_LEVEL in order, with the reference's cutscenes.
+
+    Port of ``GameScene.nextLevel()``: finishing a level raises its number, and
+    entering a level listed in CUTSCENE_LEVELS plays that level's cutscene first.
+    Returns ``(keep playing, the state)``.
+    """
+    if state is None:
+        state = game.GameState()
+    while state.number <= LAST_LEVEL:
+        if state.number in CUTSCENE_LEVELS:
+            if not cutscene.play(screen, canvas, speed=args.speed, audio=audio,
+                                 number=state.number):
+                return False, state
+        running, state = game.play(screen, canvas, speed=args.speed, audio=audio,
+                                   state=state)
+        if not running:
+            return False, state
+    return True, state
+
+
 def play(args: argparse.Namespace) -> None:
     pygame.init()
     pygame.display.set_caption("Prince of Persia (1989) - opening")
@@ -211,14 +243,21 @@ def play(args: argparse.Namespace) -> None:
     audio = not args.no_audio and args.speed == 1.0
 
     running = True
+    state: game.GameState | None = None
     while running:
         for phase in phases:
             if phase == "cutscene":
                 running = cutscene.play(screen, canvas, speed=args.speed, audio=audio)
                 continue
 
-            if phase == "level1":
-                running = game.play(screen, canvas, speed=args.speed, audio=audio)
+            if phase == "levels":
+                running, state = play_levels(screen, canvas, args, audio, state)
+                continue
+
+            if phase.startswith("level"):
+                state = game.GameState(int(phase[len("level"):]))
+                running, state = game.play(screen, canvas, speed=args.speed,
+                                           audio=audio, state=state)
                 continue
 
             duration = DURATIONS[phase]
@@ -255,13 +294,21 @@ def play(args: argparse.Namespace) -> None:
     pygame.quit()
 
 
+def phase_choices() -> tuple[str, ...]:
+    """The screens, plus ``levelN`` for every map this repo ships."""
+    numbers = sorted(int(name[5:-5]) for name in os.listdir(MAPS_DIR)
+                     if name.startswith("level") and name.endswith(".json"))
+    return ("title", "cutscene", "credits", "levels", "all") + tuple(
+        f"level{n}" for n in numbers)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Prince of Persia (1989) opening animation.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--phase", choices=("title", "cutscene", "credits", "level1", "all"),
-                        default="all", help="which screen to play (default: all)")
+    parser.add_argument("--phase", choices=phase_choices(), default="all",
+                        help="which screen to play (default: all)")
     parser.add_argument("--speed", type=float, default=1.0,
                         help="playback speed multiplier (default: 1.0)")
     parser.add_argument("--no-audio", action="store_true",

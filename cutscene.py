@@ -406,9 +406,13 @@ class Cutscene:
 
 
 def play(screen: pygame.Surface, canvas: pygame.Surface, speed: float = 1.0,
-         audio: bool = True) -> bool:
-    """Play the cutscene. Returns False if the user asked to quit."""
-    with open(os.path.join(SCENE_DIR, "scene1.json"), encoding="utf-8") as fh:
+         audio: bool = True, number: int = 1) -> bool:
+    """Play cutscene ``number``. Returns False if the user asked to quit.
+
+    The program is ``assets/cutscenes/scene<N>.json``: scene1 is the prologue,
+    and the reference plays scene2/4/6/8/9/12/15 on entering those levels.
+    """
+    with open(os.path.join(SCENE_DIR, f"scene{number}.json"), encoding="utf-8") as fh:
         program = json.load(fh)
 
     scene = Cutscene(program, speed=speed, audio=audio)
